@@ -3,7 +3,7 @@ header('Content-Type: application/json');
 require_once __DIR__ . '/../../db.php';
 
 $sql = "SELECT p.id, p.name, p.platform, p.region,
-               MIN(o.price_cents) / 100.0 AS price
+               MIN(o.price_cents) / CAST(100.0 AS DOUBLE PRECISION) AS price
         FROM products p
         JOIN offers o ON o.product_id = p.id
         GROUP BY p.id, p.name, p.platform, p.region

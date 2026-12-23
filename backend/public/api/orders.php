@@ -6,7 +6,7 @@ ini_set('session.use_strict_mode', '1');
 session_set_cookie_params([
     'httponly' => true,
     'samesite' => 'Lax',
-    'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+    'secure' => getenv('RENDER') === 'true' || !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
     'path' => '/'
 ]);
 session_start();
@@ -22,7 +22,7 @@ if (!$user) respond(['error' => 'Please log in first'], 401);
 
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $stmt = $pdo->prepare('SELECT o.id AS order_id, o.created_at,
-        i.product_name, i.seller, i.price_cents / 100.0 AS price,
+        i.product_name, i.seller, i.price_cents / CAST(100.0 AS DOUBLE PRECISION) AS price,
         i.digital_key FROM orders o JOIN order_items i ON i.order_id = o.id
         WHERE o.user_id = ? ORDER BY o.id DESC');
     $stmt->execute([$user['id']]);
@@ -54,9 +54,10 @@ if (count($items) !== count($ids)) respond(['error' => 'Offer not found'], 400);
 $total = array_sum(array_column($items, 'price_cents'));
 try {
     $pdo->beginTransaction();
-    $stmt = $pdo->prepare('INSERT INTO orders (user_id, total_cents) VALUES (?, ?)');
+    $stmt = $pdo->prepare('INSERT INTO orders (user_id, total_cents) VALUES (?, ?) RETURNING id');
     $stmt->execute([$user['id'], $total]);
-    $orderId = (int)$pdo->lastInsertId();
+    $orderId = (int)$stmt->fetchColumn();
+    $stmt->closeCursor();
     $stmt = $pdo->prepare('INSERT INTO order_items
         (order_id, offer_id, product_name, seller, price_cents, digital_key)
         VALUES (?, ?, ?, ?, ?, ?)');

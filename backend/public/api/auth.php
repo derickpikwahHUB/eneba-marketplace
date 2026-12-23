@@ -6,7 +6,7 @@ ini_set('session.use_strict_mode', '1');
 session_set_cookie_params([
     'httponly' => true,
     'samesite' => 'Lax',
-    'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+    'secure' => getenv('RENDER') === 'true' || !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
     'path' => '/'
 ]);
 session_start();
@@ -55,9 +55,10 @@ $user = $stmt->fetch();
 if ($action === 'register') {
     if ($user) respond(['error' => 'Email already registered'], 409);
     $hash = password_hash($password, PASSWORD_DEFAULT);
-    $stmt = $pdo->prepare('INSERT INTO users (email, password_hash) VALUES (?, ?)');
+    $stmt = $pdo->prepare('INSERT INTO users (email, password_hash) VALUES (?, ?) RETURNING id');
     $stmt->execute([$email, $hash]);
-    $user = ['id' => (int)$pdo->lastInsertId(), 'email' => $email];
+    $user = ['id' => (int)$stmt->fetchColumn(), 'email' => $email];
+    $stmt->closeCursor();
 } elseif ($action === 'login') {
     if (!$user || !password_verify($password, $user['password_hash'])) {
         respond(['error' => 'Invalid email or password'], 401);

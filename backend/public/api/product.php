@@ -19,7 +19,7 @@ if (!$product) {
     exit;
 }
 
-$stmt = $pdo->prepare('SELECT id, seller, price_cents / 100.0 AS price
+$stmt = $pdo->prepare('SELECT id, seller, price_cents / CAST(100.0 AS DOUBLE PRECISION) AS price
     FROM offers WHERE product_id = ? ORDER BY price_cents');
 $stmt->execute([$id]);
 $product['offers'] = $stmt->fetchAll();

@@ -23,7 +23,7 @@ if (count($ids) > 20) {
 
 $placeholders = implode(',', array_fill(0, count($ids), '?'));
 $stmt = $pdo->prepare("SELECT o.id, p.name, p.platform,
-    o.seller, o.price_cents, o.price_cents / 100.0 AS price
+    o.seller, o.price_cents, o.price_cents / CAST(100.0 AS DOUBLE PRECISION) AS price
     FROM offers o JOIN products p ON p.id = o.product_id
     WHERE o.id IN ($placeholders)");
 $stmt->execute($ids);

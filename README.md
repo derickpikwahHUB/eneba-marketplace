@@ -34,3 +34,8 @@ The SQLite database and fictional products are created automatically. This is a 
 ## Production build
 
 In the frontend directory, run npm run build.
+## Deployment
+
+The Dockerfile builds the React frontend and serves it with PHP through Apache. The hosted app uses PostgreSQL through the DATABASE_URL environment variable. Local development uses SQLite.
+
+The Render free web service may take about one minute to wake up. The free PostgreSQL database expires after 30 days. Use fictional emails and unique demo passwords only.
